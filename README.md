@@ -1,0 +1,1 @@
+redis-server.exe --port 6380 --requirepass 123456
