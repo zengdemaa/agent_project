@@ -14,6 +14,7 @@ from app.api.v1.agents import router as agents_router
 from app.api.v1.document import router as document_router
 from app.api.v1.prompts import router as prompts_router
 from app.api.v1.structured_outputs import router as structured_outputs_router
+from app.api.v1.tool_calling import router as tool_calling_router
 
 api_router = APIRouter()
 
@@ -73,4 +74,8 @@ api_router.include_router(
 api_router.include_router(
     structured_outputs_router,
     tags=["Structured Outputs"],
+)
+api_router.include_router(
+    tool_calling_router,
+    tags=["Tool Calling"],
 )

@@ -202,10 +202,21 @@ class OpenAICompatibleProvider(BaseLLMProvider):
             "role": message.role.value,
             "content": message.content,
         }
-
         if message.role == LLMRole.TOOL and message.tool_call_id:
             payload["tool_call_id"] = message.tool_call_id
 
+        if message.role == LLMRole.ASSISTANT and message.tool_calls:
+            payload["tool_calls"] = [
+                {
+                    "id": tool_call.id,
+                    "type": "function",
+                    "function": {
+                        "name": tool_call.name,
+                        "arguments": tool_call.raw_arguments,
+                    },
+                }
+                for tool_call in message.tool_calls
+            ]
         return payload
 
     # 请求体组装

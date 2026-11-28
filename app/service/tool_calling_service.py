@@ -71,6 +71,14 @@ class ToolCallingService:
                 "usage": first_response.usage.model_dump(),
             }
 
+        messages.append(
+            LLMMessage(
+                role=LLMRole.ASSISTANT,
+                content=first_response.content,
+                tool_calls=first_response.tool_calls,
+            )
+        )
+
         tool_results = []
 
         for tool_call in first_response.tool_calls:
@@ -104,15 +112,6 @@ class ToolCallingService:
                     "arguments": tool_call.arguments,
                     "result": result_content,
                 }
-            )
-
-            messages.append(
-                LLMMessage(
-                    role=LLMRole.ASSISTANT,
-                    content=first_response.content or "",
-                    tool_calls=first_response.tool_calls,  # 关键
-                    reasoning_content=first_response.reasoning_content,
-                )
             )
 
             messages.append(
