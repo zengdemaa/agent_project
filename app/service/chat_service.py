@@ -15,8 +15,7 @@ from app.prompts.base import PromptScenario
 from app.service.prompt_service import prompt_service
 from app.structured_outputs.schemas import IntentClassificationOutput
 from app.service.structured_output_service import structured_output_service
-from app.service.tool_calling_service import tool_calling_service
-from app.langchain_tools.service import langchain_tool_calling_service
+from app.langchain_agents.service import langchain_agent_service
 from app.redis.cache import (
     cache_chat_response,
     get_cached_chat_response,
@@ -65,14 +64,14 @@ async def chat_with_ai(
             )
 
     if request.prompt_scenario == "ecommerce_customer_service":
-        tool_result = await langchain_tool_calling_service.run_ecommerce_customer_service(
+        agent_result = await langchain_agent_service.run_ecommerce_agent(
             user_question=latest_user_message,
-            model=model,
-            llm_provider=llm_provider,
+            model_name=model,
+            provider="deepseek",
         )
 
         return ChatResponse(
-            answer=tool_result["answer"],
+            answer=agent_result.answer,
             model=model,
             session_id=request.session_id,
             message_id=f"m_{uuid.uuid4().hex[:8]}",
@@ -80,12 +79,15 @@ async def chat_with_ai(
             sources=[],
             trace_id=f"trace_{uuid.uuid4().hex[:8]}",
             metadata={
-                "tool_calls": tool_result["tool_calls"],
-                "tool_messages": tool_result["tool_messages"],
-                "langchain_tool": True,
+                "agent": True,
+                "used_tools": agent_result.used_tools,
+                "tool_calls": agent_result.tool_calls,
+                "agent_messages": [
+                    item.model_dump()
+                    for item in agent_result.messages
+                ],
             },
         )
-
     # ===== 新增：意图识别 + 早退 =====
     early_response = await resolve_intent_early_return(
         request=request,
