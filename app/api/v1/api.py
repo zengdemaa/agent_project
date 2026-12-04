@@ -17,6 +17,7 @@ from app.api.v1.structured_outputs import router as structured_outputs_router
 from app.api.v1.tool_calling import router as tool_calling_router
 from app.api.v1.langchain_structured_outputs import router as langchain_structured_outputs_router
 from app.api.v1.langchain_tools import router as langchain_tools
+from app.api.v1.langchain_agents import router as langchain_agents
 
 api_router = APIRouter()
 
@@ -88,4 +89,8 @@ api_router.include_router(
 api_router.include_router(
     langchain_tools,
     tags=["Langchain Tools"],
+)
+api_router.include_router(
+    langchain_agents,
+    tags=["Langchain Agents"],
 )
