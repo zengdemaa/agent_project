@@ -65,6 +65,7 @@ class ChatResponse(BaseModel):
     usage: TokenUsage = Field(default_factory=TokenUsage, description="Token 用量")
     sources: list[SourceDocument] = Field(default_factory=list, description="引用来源")
     trace_id: str | None = Field(default=None, description="链路追踪 ID")
+    metadata: dict[str, Any] = Field(default_factory=dict,description="额外返回信息")
 
 class GenerateTitleRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=500, description="用户第一条消息")
