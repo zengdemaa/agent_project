@@ -16,6 +16,7 @@ from app.service.prompt_service import prompt_service
 from app.structured_outputs.schemas import IntentClassificationOutput
 from app.service.structured_output_service import structured_output_service
 from app.service.tool_calling_service import tool_calling_service
+from app.langchain_tools.service import langchain_tool_calling_service
 from app.redis.cache import (
     cache_chat_response,
     get_cached_chat_response,
@@ -64,22 +65,25 @@ async def chat_with_ai(
             )
 
     if request.prompt_scenario == "ecommerce_customer_service":
-        tool_result = await tool_calling_service.run_with_tools(
+        tool_result = await langchain_tool_calling_service.run_ecommerce_customer_service(
             user_question=latest_user_message,
             model=model,
             llm_provider=llm_provider,
         )
 
-        answer = tool_result["answer"]
-
         return ChatResponse(
-            answer=answer,
+            answer=tool_result["answer"],
             model=model,
-            session_id=request.session_id or f"s_{uuid.uuid4().hex[:8]}",
+            session_id=request.session_id,
             message_id=f"m_{uuid.uuid4().hex[:8]}",
             usage=TokenUsage(),
             sources=[],
             trace_id=f"trace_{uuid.uuid4().hex[:8]}",
+            metadata={
+                "tool_calls": tool_result["tool_calls"],
+                "tool_messages": tool_result["tool_messages"],
+                "langchain_tool": True,
+            },
         )
 
     # ===== 新增：意图识别 + 早退 =====
