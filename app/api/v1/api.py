@@ -16,8 +16,9 @@ from app.api.v1.prompts import router as prompts_router
 from app.api.v1.structured_outputs import router as structured_outputs_router
 from app.api.v1.tool_calling import router as tool_calling_router
 from app.api.v1.langchain_structured_outputs import router as langchain_structured_outputs_router
-from app.api.v1.langchain_tools import router as langchain_tools
-from app.api.v1.langchain_agents import router as langchain_agents
+from app.api.v1.langchain_tools import router as langchain_tools_router
+from app.api.v1.langchain_agents import router as langchain_agents_router
+from app.api.v1.langchain_rag import router as langchain_rag_router
 
 api_router = APIRouter()
 
@@ -87,10 +88,14 @@ api_router.include_router(
     tags=["Langchain Structured Outputs"],
 )
 api_router.include_router(
-    langchain_tools,
+    langchain_tools_router,
     tags=["Langchain Tools"],
 )
 api_router.include_router(
-    langchain_agents,
+    langchain_agents_router,
     tags=["Langchain Agents"],
+)
+api_router.include_router(
+    langchain_rag_router,
+    tags=["Langchain RAG"],
 )

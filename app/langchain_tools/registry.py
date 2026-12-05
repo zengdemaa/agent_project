@@ -1,7 +1,7 @@
 from langchain_core.tools import BaseTool
 
 from app.langchain_tools.tools import ECOMMERCE_LANGCHAIN_TOOLS,knowledge_tool
-
+from app.langchain_rag.tools import search_knowledge_base_tool
 
 class LangChainToolRegistry:
     def __init__(self):
@@ -42,3 +42,4 @@ for item in ECOMMERCE_LANGCHAIN_TOOLS:
     langchain_tool_registry.register(item)
 
 langchain_tool_registry.register(knowledge_tool)
+langchain_tool_registry.register(search_knowledge_base_tool)

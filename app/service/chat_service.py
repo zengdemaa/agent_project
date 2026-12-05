@@ -16,6 +16,7 @@ from app.service.prompt_service import prompt_service
 from app.structured_outputs.schemas import IntentClassificationOutput
 from app.service.structured_output_service import structured_output_service
 from app.langchain_agents.service import langchain_agent_service
+from app.langchain_rag.service import langchain_rag_service
 from app.redis.cache import (
     cache_chat_response,
     get_cached_chat_response,
@@ -62,7 +63,7 @@ async def chat_with_ai(
                 sources=[],
                 trace_id=f"trace_{uuid.uuid4().hex[:8]}",
             )
-
+    # 电商agent场景
     if request.prompt_scenario == "ecommerce_customer_service":
         agent_result = await langchain_agent_service.run_ecommerce_agent(
             user_question=latest_user_message,
@@ -86,6 +87,40 @@ async def chat_with_ai(
                     item.model_dump()
                     for item in agent_result.messages
                 ],
+            },
+        )
+    # rag知识库问答场景
+    if request.prompt_scenario == "rag_qa":
+        rag_result = langchain_rag_service.ask(
+            question=latest_user_message,
+            provider="deepseek",
+            model_name=model,
+            k=4,
+        )
+
+        return ChatResponse(
+            answer=rag_result.answer,
+            model=model,
+            session_id=request.session_id,
+            message_id=f"m_{uuid.uuid4().hex[:8]}",
+            usage=TokenUsage(),
+            sources=[
+                SourceDocument(
+                    document_id=source.document_id or "",
+                    title=source.source or "",
+                    content=source.content_preview,
+                    score=0,
+                    metadata={
+                        "chunk_id": source.chunk_id,
+                        "source": source.source,
+                    },
+                )
+                for source in rag_result.sources
+            ],
+            trace_id=f"trace_{uuid.uuid4().hex[:8]}",
+            metadata={
+                "rag": True,
+                "source_count": len(rag_result.sources),
             },
         )
     # ===== 新增：意图识别 + 早退 =====

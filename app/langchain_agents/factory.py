@@ -53,6 +53,35 @@ def build_ecommerce_agent(
         ),
     )
 
+def build_rag_agent(
+    provider: str = "deepseek",
+    model_name: str = "deepseek-chat",
+):
+    model = build_agent_model(
+        provider=provider,
+        model_name=model_name,
+        temperature=0,
+    )
+
+    tools = langchain_tool_registry.get_many([
+        "search_knowledge_base",
+    ])
+
+    return create_agent(
+        model=model,
+        tools=tools,
+        system_prompt=(
+            "你是内部知识库问答助手，你的回答优先依据知识库内容。\n\n"
+            "规则：\n"
+            "1. 如果用户的问题需要知识库里面的资料才能回答，你必须调用 search_knowledge_base 检索知识库，不能自己编造。\n"
+            "2. 如果检索返回结果为空、没有相关内容，如实告知用户当前知识库没有该信息，不要编造答案。\n"
+            "3. 如果是常识、闲聊类问题，不需要调用工具，可以直接正常回答。\n"
+            "4. 回答尽量引用检索到的内容，保持准确简洁；如果有多条来源，可标明依据。\n"
+            "5. 不要输出不存在的文档、不存在的规则。\n"
+            "6. 不要主动编造来源。"
+        ),
+    )
+
 # 适配器转换函数
 # 输入：LangChain 原生 BaseMessage（AIMessage / ToolMessage / HumanMessage 等）；
 # 输出：项目自己定义的 AgentMessageItem
