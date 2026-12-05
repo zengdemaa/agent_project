@@ -17,6 +17,7 @@ from app.structured_outputs.schemas import IntentClassificationOutput
 from app.service.structured_output_service import structured_output_service
 from app.langchain_agents.service import langchain_agent_service
 from app.langchain_rag.service import langchain_rag_service
+from app.langchain_agent_rag.service import langchain_agent_rag_service
 from app.redis.cache import (
     cache_chat_response,
     get_cached_chat_response,
@@ -65,27 +66,40 @@ async def chat_with_ai(
             )
     # 电商agent场景
     if request.prompt_scenario == "ecommerce_customer_service":
-        agent_result = await langchain_agent_service.run_ecommerce_agent(
+        agent_rag_result = await langchain_agent_rag_service.run_ecommerce_agent_rag(
             user_question=latest_user_message,
             model_name=model,
             provider="deepseek",
         )
 
         return ChatResponse(
-            answer=agent_result.answer,
+            answer=agent_rag_result.answer,
             model=model,
             session_id=request.session_id,
             message_id=f"m_{uuid.uuid4().hex[:8]}",
             usage=TokenUsage(),
-            sources=[],
+            sources=[
+                SourceDocument(
+                    document_id=source.document_id or "",
+                    title=source.source or "",
+                    content=source.content_preview,
+                    score=0,
+                    metadata={
+                        "chunk_id": source.chunk_id,
+                        "source": source.source,
+                    },
+                )
+                for source in agent_rag_result.sources
+            ],
             trace_id=f"trace_{uuid.uuid4().hex[:8]}",
             metadata={
-                "agent": True,
-                "used_tools": agent_result.used_tools,
-                "tool_calls": agent_result.tool_calls,
+                "agent_rag": True,
+                "used_tools": agent_rag_result.used_tools,
+                "used_rag": agent_rag_result.used_rag,
+                "tool_calls": agent_rag_result.tool_calls,
                 "agent_messages": [
                     item.model_dump()
-                    for item in agent_result.messages
+                    for item in agent_rag_result.messages
                 ],
             },
         )

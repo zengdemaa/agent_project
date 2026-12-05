@@ -1,1 +1,11 @@
 .env
+
+data/chroma_langchain_rag
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+
+.vscode/
