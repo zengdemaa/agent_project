@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.exceptions import AppException, ErrorCode
+from app.langgraph_persistence.schemas import PersistenceState
 from app.repositories.conversation_repository import conversation_repository
 from app.llm.base import BaseLLMProvider
 from app.llm.errors import LLMProviderError
@@ -18,6 +19,7 @@ from app.service.structured_output_service import structured_output_service
 from app.langchain_agents.service import langchain_agent_service
 from app.langchain_rag.service import langchain_rag_service
 from app.langchain_agent_rag.service import langchain_agent_rag_service
+from app.langgraph_persistence.service import langgraph_persistence_service
 from app.redis.cache import (
     cache_chat_response,
     get_cached_chat_response,
@@ -66,43 +68,34 @@ async def chat_with_ai(
             )
     # 电商agent场景
     if request.prompt_scenario == "ecommerce_customer_service":
-        agent_rag_result = await langchain_agent_rag_service.run_ecommerce_agent_rag(
+        conversation_id = request.session_id or f"s_{uuid.uuid4().hex[:8]}"
+        tenant_id = '1001'
+
+        state: PersistenceState = langgraph_persistence_service.continue_flow(
             user_question=latest_user_message,
-            model_name=model,
-            provider="deepseek",
+            tenant_id=tenant_id,
+            user_id=request.user_id,
+            conversation_id=conversation_id,
         )
 
         return ChatResponse(
-            answer=agent_rag_result.answer,
+            answer=state["final_answer"],
             model=model,
-            session_id=request.session_id,
+            session_id=conversation_id,
             message_id=f"m_{uuid.uuid4().hex[:8]}",
             usage=TokenUsage(),
-            sources=[
-                SourceDocument(
-                    document_id=source.document_id or "",
-                    title=source.source or "",
-                    content=source.content_preview,
-                    score=0,
-                    metadata={
-                        "chunk_id": source.chunk_id,
-                        "source": source.source,
-                    },
-                )
-                for source in agent_rag_result.sources
-            ],
+            sources=[],
             trace_id=f"trace_{uuid.uuid4().hex[:8]}",
             metadata={
-                "agent_rag": True,
-                "used_tools": agent_rag_result.used_tools,
-                "used_rag": agent_rag_result.used_rag,
-                "tool_calls": agent_rag_result.tool_calls,
-                "agent_messages": [
-                    item.model_dump()
-                    for item in agent_rag_result.messages
-                ],
+                "langgraph": True,
+                "intent": state["intent"],
+                "need_user_input": state["need_user_input"],
+                "waiting_for": state["waiting_for"],
+                "is_finished": state["is_finished"],
+                "logs": state["logs"],
             },
         )
+
     # rag知识库问答场景
     if request.prompt_scenario == "rag_qa":
         rag_result = langchain_rag_service.ask(

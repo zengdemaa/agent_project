@@ -18,6 +18,7 @@ dependencies = [
     "langchain-text-splitters>=1.2.0",
     "langgraph>=1.2.24",
     "langgraph-checkpoint-postgres>=3.3.0",
+    "langgraph-supervisor>=0.0.31",
     "psycopg[binary,pool]>=3.3.10",
     "pydantic-settings>=2.16.2",
     "pydantic[email]>=2.14.3",
